@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civic Issue Reporter</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background-color: #F4F6F7; color: #333; line-height: 1.6; }
+        :root { --user-blue: #2E86AB; --gov-blue: #34495e; --success-green: #27AE60; --warning-orange: #F39C12; --danger-red: #E74C3C; --white: #ffffff; --shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .login-card { background: var(--white); border-radius: 15px; box-shadow: var(--shadow); padding: 40px; width: 100%; max-width: 450px; }
+        .logo { text-align: center; margin-bottom: 30px; }
+        .logo h1 { color: var(--user-blue); font-weight: 700; font-size: 2rem; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; transition: border-color 0.3s ease; background-color: #fff; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--user-blue); }
+        .login-toggle { display: flex; justify-content: center; gap: 20px; margin-bottom: 20px; font-weight: 500; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+        .btn-sm { padding: 8px 12px; font-size: 14px; width: auto; margin: 0 5px; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-warning { background-color: var(--warning-orange); color: white; }
+        .btn-warning:hover { background-color: #e67e22; }
+        .btn-danger { background-color: var(--danger-red); color: white; }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-success { background-color: var(--success-green); color: white; }
+        .btn-success:hover { background-color: #229954; }
+        .btn-primary { background: var(--user-blue); color: white; }
+        #govDashboard .btn-primary { background: var(--gov-blue); }
+        .btn-primary:hover { background: #1e5f7a; transform: translateY(-2px); }
+        #govDashboard .btn-primary:hover { background: #2c3e50; }
+        .dashboard { display: none; min-height: 100vh; flex-direction: column; }
+        .navbar { background: white; padding: 15px 30px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .navbar-brand { font-size: 1.5rem; font-weight: 700; color: var(--user-blue); }
+        #govDashboard .navbar-brand { color: var(--gov-blue); }
+        .profile-pic { width: 40px; height: 40px; border-radius: 50%; background: var(--user-blue); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; cursor: pointer; }
+        #govDashboard .profile-pic { background: var(--gov-blue); }
+        .dropdown { position: relative; }
+        .dropdown-menu { position: absolute; top: 100%; right: 0; background: white; border-radius: 8px; box-shadow: var(--shadow); min-width: 150px; display: none; z-index: 1000; }
+        .dropdown-menu.show { display: block; }
+        .dropdown-item { padding: 12px 20px; cursor: pointer; transition: background 0.3s ease; }
+        .dropdown-item:hover { background: #f8f9fa; }
+        .main-content { display: flex; flex: 1; }
+        .sidebar { width: 250px; background: white; box-shadow: var(--shadow); padding: 30px 0; }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu a { display: block; padding: 15px 30px; text-decoration: none; color: #666; font-weight: 500; transition: all 0.3s ease; }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: var(--user-blue); color: white; }
+        #govDashboard .sidebar-menu a:hover, #govDashboard .sidebar-menu a.active { background: var(--gov-blue); }
+        .content { flex: 1; padding: 30px; overflow-x: auto; }
+        .page-title { font-size: 2rem; font-weight: 600; margin-bottom: 30px; }
+        .content-section { padding-bottom: 25px; margin-bottom: 25px; border-bottom: 1px solid #e0e0e0; }
+        .page .content-section:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .section-title { font-size: 1.3rem; font-weight: 600; margin-bottom: 20px; color: var(--user-blue); border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        #govDashboard .section-title { color: var(--gov-blue); }
+        textarea { width: 100%; padding: 15px; border: 2px solid #ddd; border-radius: 8px; resize: vertical; min-height: 120px; font-family: inherit; }
+        textarea:focus { outline: none; border-color: var(--user-blue); }
+        table { width: 100%; border-collapse: collapse; word-break: break-word; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tbody tr:hover { background: #f8f9fa; }
+        .table-wrapper { background: var(--white); border-radius: 8px; padding: 10px; border: 1px solid #eee; overflow-x: auto; }
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
+        .badge-pending { background: #e9ecef; color: #495057; }
+        .badge-progress { background: #fff3cd; color: #856404; }
+        .badge-resolved { background: #d4edda; color: #155724; }
+        .profile-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 25px; }
+        .tracker { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+        .tracker-step { display: flex; align-items: center; opacity: 0.5; }
+        .tracker-step.completed { opacity: 1; }
+        .tracker-icon { width: 40px; height: 40px; border-radius: 50%; background: #ddd; display: flex; align-items: center; justify-content: center; margin-right: 20px; font-weight: 600; }
+        .tracker-step.completed .tracker-icon { background: var(--success-green); color: white; }
+        .tracker-content h4 { font-weight: 600; }
+        .tracker-content p { font-size: 0.9rem; color: #666; }
+        .map-container { height: 500px; width: 100%; border-radius: 10px; border: 1px solid #ccc; margin-bottom: 20px; }
+        .legend { background: white; padding: 10px; border-radius: 8px; box-shadow: var(--shadow); }
+        .legend-item { display: flex; align-items: center; margin-bottom: 5px; }
+        .legend-color { width: 18px; height: 18px; border-radius: 50%; margin-right: 10px; }
+        .file-input { display: none; }
+        .button-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .image-preview-container { margin-top: 15px; width: 100%; max-width: 300px; }
+        .image-preview-container img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #ddd; }
+        .hidden { display: none !important; }
+        .modal { position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+        .modal-content { background-color: #fefefe; margin: auto; padding: 30px; border: 1px solid #888; width: 80%; max-width: 600px; border-radius: 15px; position: relative; }
+        .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; position: absolute; top: 15px; right: 20px; }
+        .close-btn:hover, .close-btn:focus { color: black; text-decoration: none; }
+        #modalImage { max-width: 100%; height: auto; border-radius: 8px; }
+        #cameraStream { width: 100%; border-radius: 8px; }
+        .geo-info { background: #e9f5ff; border-left: 5px solid var(--user-blue); padding: 15px; margin-top: 20px; border-radius: 5px; font-weight: 500; }
+        .citizen-login-fields, .official-login-fields { width: 100%; }
+        .hamburger { display: none; flex-direction: column; cursor: pointer; }
+        .hamburger span { width: 25px; height: 3px; background: var(--user-blue); margin: 3px 0; }
+        #govDashboard .hamburger span { background: var(--gov-blue); }
+        .faq-item { margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+        .faq-question { background: #f8f9fa; padding: 15px; font-weight: 600; cursor: pointer; position: relative; }
+        .faq-question::after { content: '+'; position: absolute; right: 20px; font-size: 1.5rem; transition: transform 0.3s ease; }
+        .faq-item.active .faq-question::after { transform: rotate(45deg); }
+        .faq-answer { padding: 15px; background: white; display: none; }
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -250px; top: 70px; height: calc(100vh - 70px); z-index: 999; transition: left 0.3s ease; }
+            .sidebar.show { left: 0; }
+            .hamburger { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <div class="logo"><h1>🏛️ Civic Reporter</h1><p>Report issues, make a difference</p></div>
+            <form id="loginForm">
+                <div class="form-group login-toggle">
+                    <label><input type="radio" name="loginType" value="citizen" checked> Citizen Login</label>
+                    <label><input type="radio" name="loginType" value="official"> Official Login</label>
+                </div>
+
+                <div class="citizen-login-fields">
+                    <div class="form-group"><label>Email:</label><input type="email" id="citizenEmail" value="user@demo.com"></div>
+                    <div class="form-group"><label>Password:</label><input type="password" id="citizenPassword" value="password123"></div>
+                </div>
+
+                <div class="official-login-fields hidden">
+                    <div class="form-group"><label>Name:</label><input type="text" id="officialName" value="Mr. Ward Officer"></div>
+                    <div class="form-group"><label>Email:</label><input type="email" id="officialEmail" value="ward.road@visakha.gov"></div>
+                    <div class="form-group"><label>Designation:</label>
+                        <select id="officialDesignation">
+                            <option value="Ward">Ward Level</option>
+                            <option value="Zone">Zone Level</option>
+                            <option value="City">City Level</option>
+                            <option value="IAS">IAS Officer</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Department:</label>
+                        <select id="officialDepartment">
+                            <option value="Road">Road</option>
+                            <option value="Sanitation">Sanitation</option>
+                            <option value="Water">Water</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="citizenDashboard" class="dashboard">
+        <nav class="navbar">
+            <div class="hamburger" onclick="toggleSidebar('citizenSidebar')"><span></span><span></span><span></span></div>
+            <div class="navbar-brand">🏛️ Civic Reporter</div>
+            <div class="dropdown">
+                <div class="profile-pic" onclick="toggleDropdown('citizenDropdown')">U</div>
+                <div class="dropdown-menu" id="citizenDropdown"><div class="dropdown-item" onclick="logout()">Sign Out</div></div>
+            </div>
+        </nav>
+        <div class="main-content">
+            <aside class="sidebar" id="citizenSidebar">
+                <ul class="sidebar-menu">
+                    <li><a href="#" class="active" onclick="showPage('citizen', 'profile', event)">👤 Profile</a></li>
+                    <li><a href="#" onclick="showPage('citizen', 'reportIssue', event)">✍️ Report an Issue</a></li>
+                    <li><a href="#" onclick="showPage('citizen', 'trackIssue', event)">📍 Where is my Issue?</a></li>
+                    <li><a href="#" onclick="showPage('citizen', 'faq', event)">❓ FAQs</a></li>
+                    <li><a href="#" onclick="showPage('citizen', 'feedback', event)">📝 Feedback</a></li>
+                </ul>
+            </aside>
+            <main class="content">
+                <div id="citizenProfile" class="page">
+                    <h1 class="page-title">My Profile</h1>
+                    <div class="content-section">
+                        <h3 class="section-title">User Details</h3>
+                        <div class="profile-details-grid">
+                            <div><strong>Name:</strong> Demo User</div>
+                            <div><strong>Email:</strong> user@demo.com</div>
+                            <div><strong>Member Since:</strong> 2024-01-01</div>
+                        </div>
+                    </div>
+                    <div class="content-section">
+                        <h3 class="section-title">My Reported Issues</h3>
+                        <div class="table-wrapper">
+                            <table id="my-issues-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Date</th>
+                                        <th>Issue Type</th>
+                                        <th>Location</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div id="citizenReportIssue" class="page hidden">
+                    <h1 class="page-title">Report a New Issue</h1>
+                    <div class="content-section">
+                        <div class="form-group">
+                            <label for="issueTypeSelect">Type of Issue:</label>
+                            <select id="issueTypeSelect">
+                                <option value="">-- Select an Issue Type --</option>
+                                <option value="Sanitation">Sanitation - Covers garbage, drains & cleanliness</option>
+                                <option value="Road Issue">Road Issue - Covers potholes, streetlights & obstacles</option>
+                                <option value="Water">Water - Covers pipe leaks & supply problems</option>
+                            </select>
+                        </div>
+                        <div id="subIssueContainer" class="form-group hidden">
+                            <label for="subIssueSelect">Specify Road Issue:</label>
+                            <select id="subIssueSelect">
+                                <option value="Pothole">Pothole</option>
+                                <option value="Streetlight">Streetlight</option>
+                                <option value="Obstacle">Obstacle</option>
+                            </select>
+                        </div>
+                        <div id="subIssueContainerSanitation" class="form-group hidden">
+                            <label for="subIssueSelectSanitation">Specify Sanitation Issue:</label>
+                            <select id="subIssueSelectSanitation">
+                                <option value="Garbage Overflow">Garbage Overflow</option>
+                                <option value="Clogged Drains">Clogged Drains</option>
+                                <option value="Public Toilet Cleanliness">Public Toilet Cleanliness</option>
+                            </select>
+                        </div>
+                        <div id="subIssueContainerWater" class="form-group hidden">
+                            <label for="subIssueSelectWater">Specify Water Issue:</label>
+                            <select id="subIssueSelectWater">
+                                <option value="Pipe Leak">Pipe Leak</option>
+                                <option value="No Water Supply">No Water Supply</option>
+                                <option value="Contaminated Water">Contaminated Water</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Provide a Photo of the Issue:</label>
+                            <input type="file" id="issuePhotoUpload" class="file-input" accept="image/*">
+                            <div class="button-group">
+                                <button class="btn btn-secondary" onclick="document.getElementById('issuePhotoUpload').click();">📤 Upload from Gallery</button>
+                                <button class="btn btn-primary" onclick="startCamera()">📸 Take Photo with Camera</button>
+                            </div>
+                            <div id="imagePreview" class="image-preview-container"></div>
+                        </div>
+                        <div id="manualLocationContainer" class="hidden">
+                            <div class="form-group"><label for="issueLocationSelect">Select Detailed Location:</label><select id="issueLocationSelect"></select></div>
+                            <div class="form-group"><label id="addressLabel" for="issueAddressDetails">Address Details / Landmark:</label><input type="text" id="issueAddressDetails" placeholder="e.g., Near Post Office, Main Road"></div>
+                        </div>
+                        <div id="geoInfo" class="geo-info hidden"></div>
+                        <div class="form-group"><label>Description (Problem Details):</label><textarea id="issueDescription" placeholder="Describe the issue in detail..."></textarea></div>
+                        <button class="btn btn-primary" onclick="submitIssue()">Submit Issue</button>
+                    </div>
+                </div>
+                <div id="citizenTrackIssue" class="page hidden">
+                    <h1 class="page-title">Where is my Issue?</h1>
+                    <div class="content-section">
+                        <h3 class="section-title">Track Your Issue Status</h3>
+                        <div class="form-group">
+                            <label for="trackIssueIdInput">Enter Your Issue ID:</label>
+                            <input type="text" id="trackIssueIdInput" placeholder="e.g., user-123456">
+                        </div>
+                        <button class="btn btn-primary" onclick="updateTracker()">Track</button>
+                        <div id="trackerDisplay" class="tracker hidden">
+                            </div>
+                    </div>
+                </div>
+                 <div id="citizenFaq" class="page hidden">
+                    <h1 class="page-title">Frequently Asked Questions (FAQs)</h1>
+                    <div class="content-section">
+                        <div class="faq-item">
+                            <div class="faq-question">How do I report an issue?</div>
+                            <div class="faq-answer">Navigate to the "Report an Issue" page from the sidebar. Fill in the details, provide a photo (either by uploading or using your camera), and click "Submit".</div>
+                        </div>
+                        <div class="faq-item">
+                            <div class="faq-question">How can I track my reported issue?</div>
+                            <div class="faq-answer">You can track your issue in two ways: 1) Go to your "Profile" page and click the "Track" button next to any issue. 2) Go to the "Where is my Issue?" page and manually enter the Issue ID.</div>
+                        </div>
+                        <div class="faq-item">
+                            <div class="faq-question">What do the different statuses mean?</div>
+                            <div class="faq-answer">
+                                <p><strong>Pending:</strong> Your issue has been submitted and is awaiting acknowledgement.</p>
+                                <p><strong>In Progress:</strong> Your issue has been acknowledged and is being worked on by the concerned department.</p>
+                                <p><strong>Resolved:</strong> The issue has been fixed and closed.</p>
+                            </div>
+                        </div>
+                        <div class="faq-item">
+                            <div class="faq-question">What types of issues can I report?</div>
+                            <div class="faq-answer">You can report issues related to <strong>Sanitation</strong> (e.g., garbage overflow), <strong>Road problems</strong> (like Potholes, broken Streetlights, or Obstacles), and <strong>Water</strong> supply issues (e.g., pipe leaks).</div>
+                        </div>
+                         <div class="faq-item">
+                            <div class="faq-question">Do I need to know my exact location to report an issue?</div>
+                            <div class="faq-answer">Not necessarily. If you use the "Take Photo with Camera" option, the app will attempt to automatically get your GPS coordinates and find the address. If you upload a photo from your gallery, you can manually select your area from a dropdown list and provide a nearby landmark.</div>
+                        </div>
+                        <div class="faq-item">
+                            <div class="faq-question">What happens if an issue is not resolved by its due date?</div>
+                            <div class="faq-answer">The system automatically flags overdue issues and escalates them to the next higher authority level (e.g., from Ward to Zone level) to ensure they get the necessary attention.</div>
+                        </div>
+                        <div class="faq-item">
+                            <div class="faq-question">Can I change the details of an issue after submitting it?</div>
+                            <div class="faq-answer">Yes. On your "Profile" page, you can find a list of your reported issues. Click the "Edit" button next to an issue to update its type, location, or description. Note that this is only possible for issues that are still pending.</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="citizenFeedback" class="page hidden">
+                    <h1 class="page-title">Submit Your Feedback</h1>
+                    <div class="content-section">
+                        <div class="form-group">
+                            <label for="feedbackRating">How would you rate your experience?</label>
+                            <select id="feedbackRating">
+                                <option>5 - Excellent</option>
+                                <option>4 - Good</option>
+                                <option>3 - Average</option>
+                                <option>2 - Poor</option>
+                                <option>1 - Very Poor</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="feedbackComments">Comments:</label>
+                            <textarea id="feedbackComments" placeholder="Tell us how we can improve..."></textarea>
+                        </div>
+                        <button class="btn btn-primary" onclick="submitFeedback()">Submit Feedback</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <div id="govDashboard" class="dashboard">
+         <nav class="navbar">
+            <div class="hamburger" onclick="toggleSidebar('govSidebar')"><span></span><span></span><span></span></div>
+            <div class="navbar-brand">🏛️ Official Portal</div>
+            <div class="dropdown">
+                <div class="profile-pic" onclick="toggleDropdown('govDropdown')" id="govProfilePic">G</div>
+                <div class="dropdown-menu" id="govDropdown"><div class="dropdown-item" id="govUserInfo"></div><div class="dropdown-item" onclick="logout()">Sign Out</div></div>
+            </div>
+        </nav>
+        <div class="main-content">
+            <aside class="sidebar" id="govSidebar">
+                <ul class="sidebar-menu">
+                    <li><a href="#" class="active" onclick="showGovPage('Dashboard', event)">📊 Dashboard</a></li>
+                    <li><a href="#" onclick="showGovPage('Map', event)">🗺️ Map</a></li>
+                </ul>
+            </aside>
+            <main class="content">
+                <div id="govDashboardPage" class="page">
+                    <h1 class="page-title">Department Issues</h1>
+                    <p id="dashboard-subtitle" style="margin-bottom: 20px; font-weight: 500;"></p>
+                    <div class="table-wrapper">
+                        <table id="issues-table">
+                            <thead>
+                                <tr>
+                                    <th>Flag</th>
+                                    <th>ID</th>
+                                    <th>Due Date</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="govMapPage" class="page hidden">
+                    <h1 class="page-title">Unresolved Issues Map</h1>
+                    <div id="issueMap" class="map-container"></div>
+                    <div class="legend">
+                        <h4>Department Legend</h4>
+                        <div class="legend-item"><span class="legend-color" style="background-color: #E74C3C;"></span> Road</div>
+                        <div class="legend-item"><span class="legend-color" style="background-color: #F1C40F;"></span> Sanitation</div>
+                        <div class="legend-item"><span class="legend-color" style="background-color: #3498DB;"></span> Water</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <div id="imageModal" class="modal hidden"><div class="modal-content"><span class="close-btn" onclick="closeModal('imageModal')">&times;</span><img id="modalImage" src="" alt="Issue Image"></div></div>
+    <div id="cameraModal" class="modal hidden"><div class="modal-content"><span class="close-btn" onclick="closeCamera()">&times;</span><h3 class="section-title">Take Photo</h3><video id="cameraStream" autoplay></video><canvas id="imageCanvas" class="hidden"></canvas><button class="btn btn-primary" onclick="snapPhoto()" style="margin-top: 15px;">Snap Photo</button></div></div>
+    <div id="editModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('editModal')">&times;</span>
+            <h3 class="section-title">Edit Issue</h3>
+            <input type="hidden" id="editIssueId">
+            <div class="form-group">
+                <label for="editIssueTypeSelect">Type of Issue:</label>
+                <select id="editIssueTypeSelect">
+                    <option value="Sanitation - Garbage Overflow">Sanitation - Garbage Overflow</option>
+                    <option value="Sanitation - Clogged Drains">Sanitation - Clogged Drains</option>
+                    <option value="Sanitation - Public Toilet Cleanliness">Sanitation - Public Toilet Cleanliness</option>
+                    <option value="Road Issue - Pothole">Road Issue - Pothole</option>
+                    <option value="Road Issue - Streetlight">Road Issue - Streetlight</option>
+                    <option value="Road Issue - Obstacle">Road Issue - Obstacle</option>
+                    <option value="Water - Pipe Leak">Water - Pipe Leak</option>
+                    <option value="Water - No Water Supply">Water - No Water Supply</option>
+                    <option value="Water - Contaminated Water">Water - Contaminated Water</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="editLocation">Location:</label>
+                <input type="text" id="editLocation" placeholder="e.g., MVP Colony">
+            </div>
+            <div class="form-group">
+                <label for="editDescription">Description:</label>
+                <textarea id="editDescription"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveChanges()">Save Changes</button>
+        </div>
+    </div>
+
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // --- DATA SIMULATION & SHARED STATE ---
+        let loggedInOfficial = null;
+        let leafletMap = null;
+        const HIERARCHY = ['Ward', 'Zone', 'City', 'IAS'];
+
+        // SINGLE SOURCE OF TRUTH for all issues
+        let masterIssueList = [
+            { id: 'user-922400', lat: 17.7388, lng: 83.3151, date: '2025-09-10', issueType: 'Road Issue - Pothole', location: 'MVP Colony', status: 'New at Ward', currentLevel: 'Ward', department: 'Road', dueDate: new Date('2025-09-20'), flag: 'None', image: 'https://via.placeholder.com/600x400.png?text=Pothole', description: 'Large pothole causing traffic issues.' },
+            { id: 'user-836000', lat: 17.6868, lng: 83.2185, date: '2025-09-18', issueType: 'Sanitation - Garbage Overflow', location: 'Gajuwaka', status: 'New at Ward', currentLevel: 'Ward', department: 'Sanitation', dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), flag: 'None', image: 'https://via.placeholder.com/600x400.png?text=Garbage+Overflow', description: 'Garbage bin overflowing for days.' },
+            { id: 'user-123456', lat: 17.7289, lng: 83.3222, date: '2025-09-15', issueType: 'Water - Pipe Leak', location: 'Siripuram', status: 'Escalated from Ward', currentLevel: 'Zone', department: 'Water', dueDate: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000), flag: 'None', image: 'https://via.placeholder.com/600x400.png?text=Pipe+Burst', description: 'Major pipeline burst.' },
+            { id: 'user-789012', lat: 17.7126, lng: 83.3235, date: '2025-09-01', issueType: 'Road Issue - Streetlight', location: 'RK Beach', status: 'Acknowledged by City', currentLevel: 'City', department: 'Road', dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), flag: 'None', image: 'https://via.placeholder.com/600x400.png?text=Streetlight+Outage', description: 'Entire stretch of lights not working.' }
+        ];
+        
+        const vizagCoordinates = {
+            "Akkayyapalem": {lat: 17.73, lng: 83.30}, "Allipuram": {lat: 17.70, lng: 83.28}, "Anakapalle": {lat: 17.68, lng: 83.01}, "Arilova": {lat: 17.76, lng: 83.32}, "Asilmetta": {lat: 17.72, lng: 83.31}, "Bheemunipatnam (Bheemili)": {lat: 17.88, lng: 83.45}, "Chinna Waltair": {lat: 17.74, lng: 83.33}, "Dwaraka Nagar": {lat: 17.72, lng: 83.30}, "Gajuwaka": {lat: 17.67, lng: 83.21}, "Gopalapatnam": {lat: 17.75, lng: 83.25}, "Jagadamba Centre": {lat: 17.70, lng: 83.29}, "Kancharapalem": {lat: 17.73, lng: 83.28}, "Maddilapalem": {lat: 17.73, lng: 83.32}, "Madhurawada": {lat: 17.82, lng: 83.34}, "MVP Colony": {lat: 17.74, lng: 83.32}, "Pendurthi": {lat: 17.82, lng: 83.22}, "RK Beach": {lat: 17.71, lng: 83.32}, "Seethammadhara": {lat: 17.74, lng: 83.31}, "Siripuram": {lat: 17.72, lng: 83.32}
+        };
+        // --- LOGIN LOGIC ---
+        document.querySelectorAll('input[name="loginType"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const isCitizen = this.value === 'citizen';
+                document.querySelector('.citizen-login-fields').classList.toggle('hidden', !isCitizen);
+                document.querySelector('.official-login-fields').classList.toggle('hidden', isCitizen);
+            });
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const loginType = document.querySelector('input[name="loginType"]:checked').value;
+            
+            if (loginType === 'citizen') {
+                const email = document.getElementById('citizenEmail').value;
+                const password = document.getElementById('citizenPassword').value;
+                if (email === 'user@demo.com' && password === 'password123') {
+                    document.getElementById('loginPage').style.display = 'none';
+                    document.getElementById('citizenDashboard').style.display = 'flex';
+                    populateMyIssuesTable();
+                    const locationSelect = document.getElementById('issueLocationSelect');
+                    locationSelect.innerHTML = '<option value="">-- Select an Area --</option>';
+                    Object.keys(vizagCoordinates).sort().forEach(loc => locationSelect.add(new Option(loc, loc)));
+                } else {
+                    alert('Invalid citizen credentials.');
+                }
+            } else { // Official Login
+                const name = document.getElementById('officialName').value;
+                const email = document.getElementById('officialEmail').value;
+                const designation = document.getElementById('officialDesignation').value;
+                const department = document.getElementById('officialDepartment').value;
+                if (name && email && designation && department) {
+                    loggedInOfficial = { name, email, designation, department };
+                    document.getElementById('loginPage').style.display = 'none';
+                    document.getElementById('govDashboard').style.display = 'flex';
+                    setupOfficialDashboard();
+                } else {
+                    alert('Please fill all fields for official login.');
+                }
+            }
+        });
+
+        function logout() {
+            loggedInOfficial = null;
+            if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+            document.getElementById('citizenDashboard').style.display = 'none';
+            document.getElementById('govDashboard').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex';
+        }
+
+        // --- OFFICIAL DASHBOARD LOGIC ---
+        function setupOfficialDashboard() {
+            if (!loggedInOfficial) return;
+            document.getElementById('govProfilePic').textContent = loggedInOfficial.name.charAt(0).toUpperCase();
+            document.getElementById('govUserInfo').innerHTML = `<strong>${loggedInOfficial.name}</strong><br><small>${loggedInOfficial.designation} - ${loggedInOfficial.department}</small>`;
+            document.getElementById('dashboard-subtitle').textContent = `Showing all issues for: ${loggedInOfficial.department} Department`;
+            renderIssuesTable();
+        }
+
+        function runDailyChecks() {
+            const now = new Date();
+            masterIssueList.forEach(issue => {
+                if (issue.status !== 'Resolved' && now > issue.dueDate) {
+                    issue.flag = 'Red';
+                    const currentHierarchyIndex = HIERARCHY.indexOf(issue.currentLevel);
+                    if (currentHierarchyIndex < HIERARCHY.length - 1) {
+                        const nextLevel = HIERARCHY[currentHierarchyIndex + 1];
+                        issue.status = `Auto-Escalated (Overdue) to ${nextLevel}`;
+                        issue.currentLevel = nextLevel;
+                        issue.dueDate = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000); 
+                    }
+                }
+            });
+        }
+
+        function renderIssuesTable() {
+            runDailyChecks();
+            const tableBody = document.querySelector('#issues-table tbody');
+            tableBody.innerHTML = '';
+
+            const filteredIssues = masterIssueList.filter(issue => {
+                if (loggedInOfficial.designation === 'IAS') {
+                    return issue.department === loggedInOfficial.department;
+                }
+                const userLevelIndex = HIERARCHY.indexOf(loggedInOfficial.designation);
+                const issueLevelIndex = HIERARCHY.indexOf(issue.currentLevel);
+                return issue.department === loggedInOfficial.department && issueLevelIndex <= userLevelIndex;
+            });
+
+            if (filteredIssues.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No issues in your department at this time.</td></tr>';
+                return;
+            }
+
+            filteredIssues.forEach(issue => {
+                let flagIcon = '⚪';
+                if (issue.flag === 'Red') flagIcon = '🚩';
+                if (issue.flag === 'Green') flagIcon = '✅';
+
+                let actionsHtml = 'No actions required.';
+                if (issue.currentLevel === loggedInOfficial.designation && issue.status !== 'Resolved') {
+                    actionsHtml = `
+                        <button class="btn-sm btn-success" onclick="markAsResolved('${issue.id}')">Mark as Resolved</button>
+                        <button class="btn-sm btn-warning" onclick="flagForEscalation('${issue.id}', 'Time')">Time Esc.</button>
+                        <button class="btn-sm btn-warning" onclick="flagForEscalation('${issue.id}', 'Budget')">Budget Esc.</button>
+                    `;
+                    if (loggedInOfficial.designation !== 'IAS') {
+                        actionsHtml += `<button class="btn-sm btn-danger" onclick="escalateNow('${issue.id}', 'Not Possible')">Not Possible</button>`;
+                    }
+                } else if (issue.status === 'Resolved') {
+                    actionsHtml = 'Completed';
+                }
+                
+                const row = `
+                    <tr>
+                        <td>${flagIcon}</td>
+                        <td>${issue.id}</td>
+                        <td>${issue.dueDate.toLocaleDateString()}</td>
+                        <td>${issue.location}</td>
+                        <td>${issue.status}</td>
+                        <td>${actionsHtml}</td>
+                    </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+        
+        function markAsResolved(issueId) {
+             const issue = masterIssueList.find(i => i.id === issueId);
+             if(issue) {
+                issue.status = `Resolved`;
+                issue.flag = 'Green';
+                alert(`Issue ${issueId} has been marked as Resolved.`);
+                renderIssuesTable();
+             }
+        }
+
+        function flagForEscalation(issueId, reason) {
+            const issue = masterIssueList.find(i => i.id === issueId);
+            if(issue) {
+                issue.status = `Flagged for ${reason} Escalation at ${loggedInOfficial.designation}`;
+                renderIssuesTable();
+             }
+        }
+
+        function escalateNow(issueId, reason) {
+            const issue = masterIssueList.find(i => i.id === issueId);
+            if (issue) {
+                const currentHierarchyIndex = HIERARCHY.indexOf(issue.currentLevel);
+                if (currentHierarchyIndex < HIERARCHY.length - 1) {
+                    const nextLevel = HIERARCHY[currentHierarchyIndex + 1];
+                    issue.currentLevel = nextLevel;
+                    issue.status = `${reason} from ${loggedInOfficial.designation}`;
+                    issue.flag = 'Red';
+                    issue.dueDate = new Date(new Date().getTime() + 10 * 24 * 60 * 60 * 1000);
+                    alert(`Issue ${issueId} has been immediately escalated to the ${nextLevel} level.`);
+                    renderIssuesTable();
+                } else {
+                    alert("This issue is at the highest level (IAS) and cannot be escalated further.");
+                }
+            }
+        }
+
+        // --- MAP LOGIC ---
+        function initMap() {
+            if (leafletMap) {
+                leafletMap.invalidateSize();
+                return;
+            }
+            leafletMap = L.map('issueMap').setView([17.72, 83.3], 12); // Centered on Visakhapatnam
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(leafletMap);
+            populateMap();
+        }
+        
+        function populateMap() {
+            if (!leafletMap) return;
+            leafletMap.eachLayer(layer => {
+                if (layer instanceof L.CircleMarker) {
+                    leafletMap.removeLayer(layer);
+                }
+            });
+
+            const departmentColors = {
+                'Road': '#E74C3C',
+                'Sanitation': '#F1C40F',
+                'Water': '#3498DB'
+            };
+
+            const unresolvedIssues = masterIssueList.filter(issue => issue.status !== 'Resolved');
+            
+            unresolvedIssues.forEach(issue => {
+                if (issue.lat && issue.lng) {
+                    const color = departmentColors[issue.department] || '#808080';
+                    const marker = L.circleMarker([issue.lat, issue.lng], {
+                        radius: 8,
+                        color: 'white',
+                        weight: 2,
+                        fillColor: color,
+                        fillOpacity: 0.9
+                    }).addTo(leafletMap);
+
+                    marker.bindPopup(`
+                        <strong>ID:</strong> ${issue.id}<br>
+                        <strong>Type:</strong> ${issue.issueType}<br>
+                        <strong>Location:</strong> ${issue.location}<br>
+                        <strong>Status:</strong> ${issue.status}
+                    `);
+                }
+            });
+        }
+        
+        function showGovPage(pageName, event) {
+            document.querySelectorAll('#govSidebar a').forEach(a => a.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('#govDashboard .page').forEach(p => p.classList.add('hidden'));
+            document.getElementById('gov' + pageName + 'Page').classList.remove('hidden');
+
+            if (pageName === 'Map') {
+                setTimeout(initMap, 10);
+            }
+        }
+
+        // --- CITIZEN DASHBOARD LOGIC ---
+        let capturedImageData = null;
+        let currentStream = null;
+
+        document.getElementById('issueTypeSelect').addEventListener('change', function(event) {
+            const subIssueContainer = document.getElementById('subIssueContainer');
+            const subIssueContainerSanitation = document.getElementById('subIssueContainerSanitation');
+            const subIssueContainerWater = document.getElementById('subIssueContainerWater');
+
+            // Hide all sub-containers first
+            subIssueContainer.classList.add('hidden');
+            subIssueContainerSanitation.classList.add('hidden');
+            subIssueContainerWater.classList.add('hidden');
+
+            // Show the relevant one
+            if (event.target.value === 'Road Issue') {
+                subIssueContainer.classList.remove('hidden');
+            } else if (event.target.value === 'Sanitation') {
+                subIssueContainerSanitation.classList.remove('hidden');
+            } else if (event.target.value === 'Water') {
+                subIssueContainerWater.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('issuePhotoUpload').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                capturedImageData = URL.createObjectURL(file);
+                document.getElementById('imagePreview').innerHTML = `<img src="${capturedImageData}" alt="Image preview">`;
+                document.getElementById('geoInfo').classList.add('hidden');
+                document.getElementById('manualLocationContainer').classList.remove('hidden');
+                document.getElementById('addressLabel').textContent = "Address Details / Landmark:";
+                document.getElementById('issueAddressDetails').value = '';
+                document.getElementById('issueLocationSelect').value = '';
+            }
+        });
+
+        async function startCamera() {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    document.getElementById('addressLabel').textContent = "Address Details / Landmark (Auto-filled from camera):";
+                    currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                    document.getElementById('cameraStream').srcObject = currentStream;
+                    document.getElementById('cameraModal').classList.remove('hidden');
+                } catch (err) {
+                    alert("Could not access the camera. Please ensure you have given permission and are using a secure connection (https or localhost).");
+                }
+            } else {
+                alert("Your browser does not support camera access.");
+            }
+        }
+
+        function closeCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
+            document.getElementById('cameraModal').classList.add('hidden');
+        }
+
+        function snapPhoto() {
+            const video = document.getElementById('cameraStream');
+            const canvas = document.getElementById('imageCanvas');
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            capturedImageData = canvas.toDataURL('image/jpeg');
+            document.getElementById('imagePreview').innerHTML = `<img src="${capturedImageData}" alt="Captured photo">`;
+            document.getElementById('manualLocationContainer').classList.remove('hidden');
+            getDeviceData();
+            closeCamera();
+        }
+
+        async function reverseGeocode(lat, lon) {
+            const addressField = document.getElementById('issueAddressDetails');
+            const locationSelect = document.getElementById('issueLocationSelect');
+            addressField.value = "Fetching address...";
+            try {
+                const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                const data = await response.json();
+
+                if (data && data.address) {
+                    addressField.value = data.display_name;
+                    const detailedArea = data.address.suburb || data.address.neighbourhood || data.address.quarter || data.address.road || "";
+                    if (detailedArea) {
+                        let optionExists = false;
+                        for (let i = 0; i < locationSelect.options.length; i++) {
+                            if (locationSelect.options[i].value === detailedArea) {
+                                optionExists = true;
+                                break;
+                            }
+                        }
+                        if (!optionExists) {
+                            const newOption = new Option(detailedArea, detailedArea, true, true);
+                            locationSelect.add(newOption);
+                        }
+                        locationSelect.value = detailedArea;
+                    }
+                } else {
+                    addressField.value = "Address not found.";
+                }
+            } catch (error) {
+                console.error('Reverse geocoding failed:', error);
+                addressField.value = "Could not fetch address.";
+            }
+        }
+        
+        function getDeviceData() {
+            const geoInfoContainer = document.getElementById('geoInfo');
+            geoInfoContainer.classList.remove('hidden');
+            const now = new Date();
+            const timestamp = now.toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'medium' });
+            
+            geoInfoContainer.innerHTML = 'Getting coordinates...';
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => { 
+                        const lat = pos.coords.latitude;
+                        const lon = pos.coords.longitude;
+                        const locationText = `<strong>📍 Coordinates:</strong> ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+                        const timeText = `<strong>🕒 Time:</strong> ${timestamp}`;
+                        geoInfoContainer.innerHTML = `${locationText}<br>${timeText}`;
+                        reverseGeocode(lat, lon);
+                    },
+                    (err) => {
+                        geoInfoContainer.innerHTML = `<strong>🕒 Time:</strong> ${timestamp}<br>⚠️ Could not get location: ${err.message}`;
+                    }
+                );
+            } else {
+                geoInfoContainer.innerHTML = `<strong>🕒 Time:</strong> ${timestamp}<br>⚠️ Geolocation not supported.`;
+            }
+        }
+        
+        function submitIssue() {
+            const issueType = document.getElementById('issueTypeSelect').value;
+            let description = document.getElementById('issueDescription').value;
+            const locationName = document.getElementById('issueLocationSelect').value;
+            const landmark = document.getElementById('issueAddressDetails').value;
+
+            if (!issueType || !locationName || !description.trim() || !capturedImageData) {
+                alert('Please fill out all fields and provide a photo.');
+                return;
+            }
+            
+            let fullLocation = locationName;
+            if (landmark && landmark !== "Fetching address...") {
+                fullLocation += ` (Details: ${landmark})`;
+            }
+
+            let fullIssueType = issueType;
+            if (issueType === 'Road Issue') {
+                fullIssueType += ` - ${document.getElementById('subIssueSelect').value}`;
+            } else if (issueType === 'Sanitation') {
+                fullIssueType += ` - ${document.getElementById('subIssueSelectSanitation').value}`;
+            } else if (issueType === 'Water') {
+                fullIssueType += ` - ${document.getElementById('subIssueSelectWater').value}`;
+            }
+            
+            const newId = 'user-' + Date.now().toString().slice(-6);
+            const dept = fullIssueType.includes('Road') ? 'Road' : (fullIssueType.includes('Sanitation') ? 'Sanitation' : 'Water');
+            
+            const coords = vizagCoordinates[locationName] || {lat: 17.72, lng: 83.3}; // Default coords if not found
+
+            const newMasterIssue = {
+                id: newId,
+                lat: coords.lat,
+                lng: coords.lng,
+                date: new Date().toISOString().slice(0, 10),
+                issueType: fullIssueType,
+                location: fullLocation,
+                status: 'New at Ward',
+                image: capturedImageData,
+                description: description,
+                currentLevel: 'Ward',
+                department: dept,
+                dueDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), // Due in 10 days
+                flag: 'None'
+            };
+            masterIssueList.unshift(newMasterIssue);
+            populateMyIssuesTable();
+            
+            alert(`Issue (${newId}) has been submitted successfully!`);
+            trackIssueFromProfile(newId);
+            
+            document.getElementById('issueTypeSelect').value = '';
+            document.getElementById('subIssueContainer').classList.add('hidden');
+            document.getElementById('subIssueContainerSanitation').classList.add('hidden');
+            document.getElementById('subIssueContainerWater').classList.add('hidden');
+            document.getElementById('manualLocationContainer').classList.add('hidden');
+            document.getElementById('issueDescription').value = '';
+            document.getElementById('issuePhotoUpload').value = '';
+            document.getElementById('imagePreview').innerHTML = '';
+            document.getElementById('geoInfo').classList.add('hidden');
+            capturedImageData = null;
+        }
+
+        function getSimplifiedStatus(detailedStatus) {
+            const s = detailedStatus.toLowerCase();
+            if (s.includes('resolved')) return 'Resolved';
+            if (s.includes('new at')) return 'Pending';
+            return 'In Progress';
+        }
+
+        function populateMyIssuesTable() {
+            const tableBody = document.querySelector('#my-issues-table tbody');
+            tableBody.innerHTML = '';
+            masterIssueList.forEach(issue => {
+                const simpleStatus = getSimplifiedStatus(issue.status);
+                let statusClass = 'badge-pending';
+                if (simpleStatus === 'Resolved') statusClass = 'badge-resolved';
+                if (simpleStatus === 'In Progress') statusClass = 'badge-progress';
+                
+                // Conditionally create the edit button
+                let editButtonHtml = '';
+                if (simpleStatus === 'Pending') {
+                    editButtonHtml = `<button class="btn btn-secondary btn-sm" onclick="editIssue('${issue.id}')">Edit</button>`;
+                }
+                
+                const row = `<tr>
+                    <td>${issue.id}</td>
+                    <td>${issue.date}</td>
+                    <td>${issue.issueType}</td>
+                    <td>${issue.location}</td>
+                    <td><span class="badge ${statusClass}">${simpleStatus}</span></td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="viewImage('${issue.id}')">View</button>
+                        ${editButtonHtml}
+                        <button class="btn btn-primary btn-sm" onclick="trackIssueFromProfile('${issue.id}')">Track</button>
+                    </td>
+                </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        function viewImage(issueId) {
+            const issue = masterIssueList.find(i => i.id === issueId);
+            if (issue) {
+                document.getElementById('modalImage').src = issue.image;
+                document.getElementById('imageModal').classList.remove('hidden');
+            }
+        }
+        
+        function editIssue(issueId) {
+            const issue = masterIssueList.find(i => i.id === issueId);
+            if (issue) {
+                document.getElementById('editIssueId').value = issue.id;
+                document.getElementById('editIssueTypeSelect').value = issue.issueType;
+                document.getElementById('editLocation').value = issue.location;
+                document.getElementById('editDescription').value = issue.description;
+                document.getElementById('editModal').classList.remove('hidden');
+            }
+        }
+
+        function saveChanges() {
+            const issueId = document.getElementById('editIssueId').value;
+            const issue = masterIssueList.find(i => i.id === issueId);
+            if (issue) {
+                issue.issueType = document.getElementById('editIssueTypeSelect').value;
+                issue.location = document.getElementById('editLocation').value;
+                issue.description = document.getElementById('editDescription').value;
+                populateMyIssuesTable();
+                closeModal('editModal');
+                alert('Issue updated successfully!');
+            }
+        }
+
+        function trackIssueFromProfile(issueId) {
+            showPage('citizen', 'trackIssue', new Event('click'));
+            document.getElementById('trackIssueIdInput').value = issueId;
+            updateTracker();
+        }
+
+        function updateTracker() {
+            const issueId = document.getElementById('trackIssueIdInput').value;
+            const issue = masterIssueList.find(i => i.id === issueId);
+            const trackerDisplay = document.getElementById('trackerDisplay');
+            if (!issue) {
+                trackerDisplay.innerHTML = '<p style="color: red;">Invalid Issue ID. Please check and try again.</p>';
+                trackerDisplay.classList.remove('hidden');
+                return;
+            }
+
+            const simpleStatus = getSimplifiedStatus(issue.status);
+            let stepsHtml = `<div class="tracker-step completed"><div class="tracker-icon">✔️</div><div class="tracker-content"><h4>Issue Submitted</h4><p>Your report for "${issue.issueType}" was received on ${issue.date}.</p></div></div>`;
+            stepsHtml += `<div class="tracker-step ${simpleStatus !== 'Pending' ? 'completed' : ''}"><div class="tracker-icon">👷</div><div class="tracker-content"><h4>Work in Progress</h4><p>The issue is currently being addressed by the concerned department.</p></div></div>`;
+            stepsHtml += `<div class="tracker-step ${simpleStatus === 'Resolved' ? 'completed' : ''}"><div class="tracker-icon">🏁</div><div class="tracker-content"><h4>Resolved</h4><p>The issue has been marked as resolved.</p></div></div>`;
+            trackerDisplay.innerHTML = stepsHtml;
+            trackerDisplay.classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showPage(dashboardType, pageName, event) {
+            const dashboardId = dashboardType + 'Dashboard';
+            const sidebarId = dashboardType + 'Sidebar';
+            const pageId = dashboardType + pageName.charAt(0).toUpperCase() + pageName.slice(1);
+            
+            document.querySelectorAll(`#${sidebarId} a`).forEach(a => a.classList.remove('active'));
+            const targetLink = Array.from(document.querySelectorAll(`#${sidebarId} a`)).find(a => a.onclick.toString().includes(`'${pageName}'`));
+            if (targetLink) targetLink.classList.add('active');
+            
+            document.querySelectorAll(`#${dashboardId} .page`).forEach(p => p.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            closeSidebar(sidebarId);
+        }
+        
+        function toggleSidebar(sidebarId) {
+            document.getElementById(sidebarId).classList.toggle('show');
+        }
+        function closeSidebar(sidebarId) {
+            if (window.innerWidth <= 768) {
+                document.getElementById(sidebarId).classList.remove('show');
+            }
+        }
+        function toggleDropdown(dropdownId) {
+            document.getElementById(dropdownId).classList.toggle('show');
+        }
+
+        document.querySelectorAll('.faq-question').forEach(item => {
+            item.addEventListener('click', () => {
+                const parent = item.parentElement;
+                parent.classList.toggle('active');
+                const answer = parent.querySelector('.faq-answer');
+                if (parent.classList.contains('active')) {
+                    answer.style.display = 'block';
+                } else {
+                    answer.style.display = 'none';
+                }
+            });
+        });
+        
+        function submitFeedback() {
+            const rating = document.getElementById('feedbackRating').value;
+            const comments = document.getElementById('feedbackComments').value;
+            if (comments.trim() === '') {
+                alert('Please provide some comments in your feedback.');
+                return;
+            }
+            console.log('Feedback Submitted:', { rating, comments });
+            alert('Thank you for your feedback!');
+            document.getElementById('feedbackComments').value = '';
+        }
+        
+    </script>
+</body>
+</html>
